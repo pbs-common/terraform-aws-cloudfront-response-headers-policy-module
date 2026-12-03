@@ -17,8 +17,13 @@ resource "aws_cloudfront_response_headers_policy" "response_headers_policy" {
       access_control_allow_origins {
         items = lookup(var.cors_config, "access_control_allow_origins", null)
       }
-      access_control_expose_headers {
-        items = lookup(var.cors_config, "access_control_expose_headers", null)
+      # Only render when set and non-empty. AWS does not store an empty block,
+      # so rendering one always produces a perpetual diff.
+      dynamic "access_control_expose_headers" {
+        for_each = local.create_cors_expose_headers ? [1] : []
+        content {
+          items = var.cors_config["access_control_expose_headers"]
+        }
       }
     }
   }
